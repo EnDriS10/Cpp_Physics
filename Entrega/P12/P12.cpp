@@ -36,11 +36,15 @@ int main() {
 	double I_Al_trapecio= trapecio_comp_vect(x_Al,y_Al,N_Al); 
 	double I_C_trapecio= trapecio_comp_vect(x_C,y_C,N_C);
 	
+	cout<<" (a-1) Las Intensidades de O, Al, y C respectivamente (usando la regla del Trapecio) son "<<I_O_trapecio <<" , "<<I_Al_trapecio <<" ,y "<<I_C_trapecio<<endl;
+	cout<<" (a-2) Las Intensidades de O, Al, y C respectivamente (usando la regla de Simpson) son "<<I_O <<" , "<<I_Al <<" ,y "<<I_C<<endl;
+	cout<<endl;
+	
 	double k_O = I_O/S_O; double k_Al= I_Al/S_Al; double k_C = I_C/S_C; double kT = k_O + k_Al + k_C;
 	double C_O = k_O/kT; double C_Al = k_Al/kT; double C_C = k_C/kT;
 	
-	cout<<"Las 'concentraciones' de O, Al, y C respectivamente son "<<C_O <<" , "<<C_Al <<" ,y "<<C_C<<endl;
-	cout<<"(Al_"<<C_Al<<")(O_"<<C_O<<"). Por tanto "<<"AlO_"<<C_O/C_Al<<" Que es aproximadamente Al2O3"<<endl;
+	cout<<" (b) Las 'concentraciones' de O, Al, y C respectivamente son "<<C_O <<" , "<<C_Al <<" ,y "<<C_C<<endl;
+	cout<<" (Al_"<<C_Al<<")(O_"<<C_O<<"). Por tanto "<<"AlO_"<<C_O/C_Al<<" Que es aproximadamente Al2O3"<<endl;
 	
 	delete[] x_O; delete[] x_Al; delete[] x_C;
 	delete[] y_O; delete[] y_Al; delete[] y_C;
