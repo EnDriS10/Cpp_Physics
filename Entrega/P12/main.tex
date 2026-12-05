@@ -1,0 +1,150 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,array,xcolor,float,caption,subcaption,microtype}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},group-separator={\,},locale=FR}
+\usepackage{tikz}\usetikzlibrary{shapes.geometric,arrows.meta,positioning}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\definecolor{Al}{HTML}{0072B2}\definecolor{Ox}{HTML}{D55E00}\definecolor{Ca}{HTML}{009E73}
+\captionsetup{font=small,labelfont=bf}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Computación II}\fancyhead[R]{\small Práctica 12. Integración numérica}\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\lstset{language=C++,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!60!black}\bfseries,commentstyle=\color{green!40!black}\itshape,stringstyle=\color{red!60!black},numbers=left,numberstyle=\tiny\color{gray},breaklines=true,frame=single,rulecolor=\color{gray!50},xleftmargin=1.5em,framexleftmargin=1.5em,columns=fullflexible,keepspaces=true,showstringspaces=false}
+\renewcommand{\contentsname}{Índice}\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabla}\renewcommand{\abstractname}{Resumen}\renewcommand{\appendixname}{Apéndice}\emergencystretch=2em
+\newcommand{\dd}{\mathrm{d}}
+\begin{document}
+\begin{titlepage}
+\centering\vspace*{2cm}
+{\large Universidad Autónoma de Madrid\\Facultad de Ciencias \,--\, Grado en Física\par}
+\vspace{1cm}{\large Computación II\par}\vspace{2.5cm}
+{\Huge\bfseries Práctica 12\par\vspace{.3cm}\huge Integración numérica\par}
+\vspace{.6cm}{\large Cuantificación de la composición superficial a partir de espectros XPS\par}
+\vspace{3cm}
+{\Large César Acosta Martínez\par}\vspace{.5cm}{\large Diciembre de 2026\par}
+\vfill
+\begin{abstract}
+Se integran numéricamente, con las reglas compuestas del trapecio y de Simpson, los espectros de fotoemisión de rayos X (XPS) de los niveles Al\,2p, O\,1s y C\,1s de una muestra de aluminio. Las áreas, proporcionales a la intensidad de cada línea, permiten obtener la composición atómica relativa de la superficie mediante factores de sensibilidad tabulados. Se obtiene $C_\mathrm{Al}=\SI{32,1}{\percent}$, $C_\mathrm{O}=\SI{51,1}{\percent}$ y $C_\mathrm{C}=\SI{16,8}{\percent}$, con un cociente O/Al $=1{,}591\pm0{,}012$ compatible, con un exceso de oxígeno del 6\,\%, con alúmina (Al$_2$O$_3$) más una capa de contaminación carbonada. Ambas reglas coinciden en menos de un $0{,}5\,\%$, diferencia explicada por el ruido de los datos.
+\end{abstract}
+\end{titlepage}
+\tableofcontents\newpage
+
+\section{Introducción teórica}
+\subsection{Espectroscopía de fotoemisión de rayos X}
+En XPS se ilumina la muestra con rayos X de energía $h\nu$ conocida y se mide la energía cinética de los electrones emitidos. La energía de enlace $E_B=h\nu-E_k-\phi$ identifica el elemento y el nivel de procedencia, y el área bajo cada pico es proporcional al número de átomos de ese elemento en los primeros nanómetros de la superficie. Por ello, la cuantificación se reduce a \emph{calcular áreas}, es decir, integrales definidas de datos tabulados.
+
+\subsection{Reglas de integración compuestas}
+Los espectros se miden en una malla equiespaciada $x_i=x_0+ih$, $i=0,\dots,n$, con paso $h$. Sobre ella se usan dos reglas de Newton--Cotes.
+
+\paragraph{Trapecio compuesto.} Se interpola linealmente cada subintervalo:
+\begin{equation}
+I_T=h\left[\frac{y_0+y_n}{2}+\sum_{i=1}^{n-1}y_i\right],\qquad
+E_T=-\frac{(b-a)\,h^2}{12}f''(\xi).
+\end{equation}
+
+\paragraph{Simpson 1/3 compuesta.} Se interpola con una parábola cada par de subintervalos, por lo que $n$ debe ser par:
+\begin{equation}
+I_S=\frac{h}{3}\left[y_0+4y_1+2y_2+4y_3+\dots+2y_{n-2}+4y_{n-1}+y_n\right],\qquad
+E_S=-\frac{(b-a)\,h^4}{180}f^{(4)}(\xi).
+\end{equation}
+Si $n$ fuese impar, el programa aplica Simpson en los primeros $n-1$ subintervalos y el trapecio en el último. La Figura~\ref{fig:reglas} ilustra ambas aproximaciones sobre cinco puntos reales del espectro del Al.
+
+\begin{figure}[H]\centering\includegraphics[width=.9\linewidth]{fig/reglas.pdf}
+\caption{Aproximación de la integral con ambas reglas sobre cinco puntos del espectro Al\,2p: segmentos rectos (trapecio) frente a arcos parabólicos (Simpson).}\label{fig:reglas}\end{figure}
+
+\subsection{Concentraciones}
+La intensidad $I_i$ de cada línea depende de la cantidad de elemento y de su sección eficaz de fotoionización, recogida en un factor de sensibilidad $S_i$. La fracción atómica es
+\begin{equation}
+C_i=\frac{I_i/S_i}{\sum_j I_j/S_j},\qquad S_\mathrm{Al}=0{,}193,\; S_\mathrm{O}=0{,}711,\; S_\mathrm{C}=0{,}296.
+\end{equation}
+
+\section{Procedimiento}
+\subsection{Datos}
+Se dispone de tres ficheros de dos columnas (energía de enlace en eV, intensidad en unidades arbitrarias) con paso constante $h=\SI{0,2}{eV}$:
+\begin{table}[H]\centering
+\begin{tabular}{lcccc}\toprule
+Espectro & Puntos $N$ & Subintervalos $n$ & Rango (eV) & Máximo (eV)\\\midrule
+Al\,2p & 67 & 66 & 67,02--80,22 & 74,22\\
+O\,1s  & 71 & 70 & 523,62--537,62 & 530,62\\
+C\,1s  & 63 & 62 & 279,82--292,22 & 284,42\\\bottomrule\end{tabular}
+\caption{Características de los espectros. En los tres casos $n$ es par, de modo que Simpson se aplica en todo el intervalo.}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{fig/espectros.pdf}
+\caption{Espectros experimentales (el eje de energías se representa de mayor a menor, convención habitual en XPS).}\label{fig:esp}\end{figure}
+
+\subsection{Algoritmo}
+El programa (apéndice~\ref{ap:codigo}) lee cada fichero, cuenta sus líneas, reserva los vectores, calcula $I_T$ e $I_S$, forma $k_i=I_i/S_i$ y obtiene $C_i=k_i/\sum_j k_j$. El flujo se resume en la Figura~\ref{fig:flujo}.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.55cm and .5cm,every node/.style={font=\small},
+ b/.style={draw,rounded corners,fill=blue!6,minimum height=.9cm,text width=3.1cm,align=center},
+ a/.style={-{Stealth}}]
+\node[b](1){Contar líneas y leer $(x_i,y_i)$};
+\node[b,right=of 1](2){Trapecio compuesto $I_T$};
+\node[b,right=of 2](3){Simpson 1/3 $I_S$};
+\node[b,below=of 2](4){$k_i=I_i/S_i$};
+\node[b,below=of 3](5){$C_i=k_i/\sum_j k_j$};
+\node[b,below=of 1](6){O/Al $=C_\mathrm{O}/C_\mathrm{Al}$ y compuesto};
+\draw[a](1)--(2);\draw[a](2)--(3);\draw[a](3)--(5);\draw[a](5)--(4);\draw[a](4)--(6);
+\end{tikzpicture}
+\caption{Diagrama de flujo del programa (se repite para Al, O y C).}\label{fig:flujo}\end{figure}
+
+\subsection{Análisis adicional del ruido}
+Para valorar la fiabilidad de los resultados se estimó la desviación típica del ruido $\sigma$ de cada espectro a partir de la mediana de los valores absolutos de las segundas diferencias ($\sigma\approx \mathrm{med}|\Delta^2y|/(0{,}6745\sqrt6)$), robusta frente al pico. Como $I_T$ es combinación lineal de los datos, $\sigma_{I_T}=h\sigma\sqrt{n-1+\tfrac12}$ analíticamente, y las incertidumbres de $C_i$ y de O/Al se propagaron con 20\,000 réplicas Monte Carlo. Estas incertidumbres reflejan solo el ruido estadístico y son una cota inferior de la incertidumbre real.
+
+\section{Resultados}
+\subsection{Intensidades (apartado a)}
+\begin{table}[H]\centering
+\begin{tabular}{lrrrr}\toprule
+Espectro & $I_T$ (u.a.$\cdot$eV) & $I_S$ (u.a.$\cdot$eV) & $I_S-I_T$ & Dif. relativa\\\midrule
+Al\,2p & \num{15039,3} & \num{15005,5} & $-33{,}8$ & $-0{,}225\,\%$\\
+O\,1s  & \num{87951,9} & \num{87949,3} & $-2{,}6$ & $-0{,}003\,\%$\\
+C\,1s  & \num{11998,1} & \num{12050,0} & $+51{,}9$ & $+0{,}433\,\%$\\\bottomrule\end{tabular}
+\caption{Áreas bajo cada espectro con las dos reglas.}\label{tab:I}\end{table}
+Las dos reglas difieren menos de un $0{,}5\,\%$ y con signos distintos según el espectro. Como el paso es pequeño y los picos son suaves, el error de truncamiento es despreciable frente al ruido: la desviación esperada de $I_S-I_T$ debida solo al ruido es de $33$, $57$ y $40$\,u.a.$\cdot$eV, del mismo orden que las diferencias observadas (Fig.~\ref{fig:dif}). Por tanto, no hay evidencia de que una regla sea más precisa que la otra con estos datos.
+\begin{figure}[H]\centering\includegraphics[width=.5\linewidth]{fig/reglas_diferencia.pdf}
+\caption{Diferencia relativa Simpson--trapecio y banda $\pm1\sigma$ esperada por el ruido.}\label{fig:dif}\end{figure}
+
+También se comprobó la estabilidad del resultado submuestreando los datos (usando un punto de cada $s$, con todos los desfases posibles). La Figura~\ref{fig:sub} muestra variaciones inferiores al 1\,\% para $s\le5$ en el O y de pocos \% en el Al y el C, dominadas por el ruido.
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{fig/submuestreo.pdf}
+\caption{Variación de la integral al aumentar el salto entre puntos (media y rango sobre los desfases).}\label{fig:sub}\end{figure}
+
+\subsection{Concentraciones (apartado b)}
+\begin{table}[H]\centering
+\begin{tabular}{lcccc}\toprule
+ & $S_i$ & $I_i/S_i$ (Simpson) & $C_i$ (Simpson) & $C_i$ (trapecio)\\\midrule
+Al & 0,193 & \num{77753} & $32{,}11\pm0{,}17\,\%$ & $32{,}18\,\%$\\
+O  & 0,711 & \num{123698} & $51{,}08\pm0{,}16\,\%$ & $51{,}08\,\%$\\
+C  & 0,296 & \num{40709} & $16{,}81\pm0{,}15\,\%$ & $16{,}74\,\%$\\\bottomrule\end{tabular}
+\caption{Concentraciones atómicas relativas (las incertidumbres son solo de ruido).}\label{tab:C}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{fig/concentraciones.pdf}
+\caption{Izquierda: concentraciones con ambas reglas. Derecha: distribución de O/Al por Monte Carlo frente al valor estequiométrico de Al$_2$O$_3$.}\label{fig:conc}\end{figure}
+
+\section{Discusión y conclusiones}
+\paragraph{Composición.} El cociente O/Al es $1{,}591\pm0{,}012$ (Simpson; $1{,}587$ con el trapecio), próximo al $1{,}5$ de la alúmina Al$_2$O$_3$. La superficie es, por tanto, esencialmente óxido de aluminio. Excluyendo el carbono, las fracciones serían Al $38{,}6\,\%$ y O $61{,}4\,\%$, frente a $40\,\%$ y $60\,\%$ teóricos.
+
+\paragraph{Carbono.} Un $16{,}8\,\%$ de carbono en una muestra de aluminio expuesta al aire corresponde a la contaminación superficial habitual (carbono adventicio: hidrocarburos y compuestos oxigenados adsorbidos). Es la respuesta razonable al enunciado: el compuesto resultante es alúmina, Al$_2$O$_3$, recubierta de una capa carbonada. Su análisis detallado exigiría descomponer la línea C\,1s en componentes, lo que excede esta práctica.
+
+\paragraph{Exceso de oxígeno.} El valor medido $1{,}591$ excede a $1{,}5$ en un 6\,\%, unas ocho veces la incertidumbre por ruido (Fig.~\ref{fig:conc}), luego es significativo. Un fondo de continuo restado subiría el cociente (1,594 con fondo lineal; 1,62--1,72 con fondos constantes de 25--100\,u.a.), de modo que no lo explica. Una hipótesis plausible es que parte del oxígeno pertenezca a la capa de contaminación (grupos C--O, C=O, hidroxilos); estimamos un exceso de oxígeno de $\approx2{,}9$ puntos porcentuales de $C_\mathrm{O}$. Los factores de sensibilidad tabulados y la atenuación de los electrones en la capa superficial también contribuyen y no se han cuantificado.
+
+\paragraph{Limitaciones.} No se ha restado el fondo inelástico (Shirley), no se han corregido los factores por atenuación ni se ha calibrado el eje de energías. Las incertidumbres dadas son cotas inferiores.
+
+\paragraph{Conclusiones.}
+(i) Trapecio y Simpson dan áreas coincidentes en $<0{,}5\,\%$, con diferencias compatibles con el ruido. (ii) La composición es Al $32{,}1\,\%$, O $51{,}1\,\%$, C $16{,}8\,\%$. (iii) La superficie corresponde a Al$_2$O$_3$ con contaminación carbonada, con un ligero exceso de oxígeno.
+
+\appendix
+\section{Código fuente}\label{ap:codigo}
+\lstinputlisting{codigo/P12.cpp}
+\paragraph{Salida del programa.}
+\begin{verbatim}
+(a-1) Trapecio: 87951.9 , 15039.3 , 11998.1   (O, Al, C)
+(a-2) Simpson : 87949.3 , 15005.5 , 12050
+(b)  concentraciones: 0.51082 , 0.321068 , 0.168113
+AlO_1.591  ->  aproximadamente Al2O3
+\end{verbatim}
+\section{Scripts de Python}
+\texttt{codigo/analisis.py} realiza el análisis de ruido y Monte Carlo; \texttt{codigo/figs.py} genera las figuras de este informe.
+\end{document}
