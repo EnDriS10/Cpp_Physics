@@ -69,7 +69,7 @@ void print_error_int(const char* mensaje, int valor) {
 }
 
 void print_warning(const char* mensaje, const char* detalle) {
-    cout << "[MATCLUB AVISO]: " << mensaje;
+    cout << "[AVISO]: " << mensaje;
     if (detalle != NULL) cout << " (" << detalle << ")";
     cout << endl;
 }

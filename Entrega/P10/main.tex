@@ -1,0 +1,175 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,bm}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,array,xcolor,float,caption,microtype}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,},group-separator={\,},locale=FR}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,patterns}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\contentsname}{Índice}\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabla}\renewcommand{\abstractname}{Resumen}\renewcommand{\appendixname}{Apéndice}
+\emergencystretch=2em
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Computación II}\fancyhead[R]{\small Práctica 11. Diagonalización de Jacobi: modos normales}\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\lstset{language=C++,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{blue!60!black}\bfseries,commentstyle=\color{green!40!black}\itshape,stringstyle=\color{red!60!black},numbers=left,numberstyle=\tiny\color{gray},breaklines=true,frame=single,rulecolor=\color{gray!50},xleftmargin=1.5em,framexleftmargin=1.5em,columns=fullflexible,keepspaces=true,showstringspaces=false}
+\newcommand{\Kr}{\mathbf{K}_r}
+\begin{document}
+\begin{titlepage}
+\centering\vspace*{2cm}
+{\large Universidad Autónoma de Madrid\\Facultad de Ciencias \,--\, Grado en Física\par}
+\vspace{1cm}{\large Computación II\par}\vspace{2.5cm}
+{\Huge\bfseries Práctica 11\par\vspace{.3cm}\huge Diagonalización de Jacobi:\\modos normales\par}
+\vspace{.6cm}{\large Vibraciones horizontales de un edificio de cuatro plantas\par}
+\vspace{3cm}
+{\Large César Acosta Martínez\par}\vspace{.5cm}{\large Diciembre de 2026\par}
+\vfill
+\begin{abstract}
+Se modela un edificio de cuatro plantas como cuatro masas ($m=\SI{4000}{kg}$) acopladas por cuatro muelles ($k=\SI{5000}{N/m}$) y se estudian sus vibraciones horizontales. Se plantea el problema $\mathbf{M}\ddot{\mathbf{X}}+\mathbf{K}\mathbf{X}=\mathbf 0$, se reduce a $\ddot{\mathbf X}+\Kr\mathbf X=\mathbf 0$ con $\Kr=\mathbf M^{-1}\mathbf K$ y se diagonaliza $\Kr$ con el método de Jacobi implementado en C++ (20 rotaciones). Las frecuencias propias son $\omega=0{,}3883;\;1{,}1180;\;1{,}7129;\;2{,}1012$~rad/s (periodos de $16{,}2$ a $\SI{3,0}{s}$). El resultado se contrasta con la solución analítica del problema, que se obtiene a mano, y con \texttt{numpy}: coinciden a precisión de máquina ($\sim10^{-15}$). Además se encontró y corrigió un error en la construcción de la matriz de rigidez del código de partida.
+\end{abstract}
+\end{titlepage}
+\tableofcontents\newpage
+
+\section{Introducción teórica}
+\subsection{El modelo físico}
+Las paredes de cada planta, de masa despreciable, se comportan como muelles horizontales de rigidez $k_i$ y la masa del edificio se concentra en los suelos, $m_i$. El sistema equivale a una cadena de cuatro masas y cuatro muelles, con el primero anclado al suelo y el último planta libre (Figura~\ref{fig:modelo}). Con $x_i$ el desplazamiento horizontal de la planta $i$ y $x_0\equiv0$, la segunda ley de Newton da
+\begin{equation}
+m_i\ddot x_i=-k_i(x_i-x_{i-1})+k_{i+1}(x_{i+1}-x_i),\qquad i=1,\dots,4,
+\label{eq:mov}
+\end{equation}
+donde en la planta superior no hay muelle por encima ($k_5\equiv0$).
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+ mass/.style={draw,fill=blue!10,minimum width=1.6cm,minimum height=.6cm},
+ spr/.style={decorate,decoration={zigzag,amplitude=2.5pt,segment length=5pt}}]
+\fill[pattern=north east lines] (-1.2,-.25) rectangle (2.8,0);\draw (-1.2,0)--(2.8,0);
+
+\foreach \i/\y in {1/.9,2/2.4,3/3.9,4/5.4}{\node[mass] at (.8,\y) {$m_\i$};}
+\foreach \i/\y in {1/.9,2/2.4,3/3.9,4/5.4}{\draw[->] (-1.2,\y)--(-.3,\y) node[above,pos=.5,font=\small]{$x_\i$};}
+\draw[spr] (.1,0)--(.1,.6);\draw[spr] (1.5,0)--(1.5,.6);\node[font=\small] at (2.2,.3) {$k_1/2$};
+\foreach \i/\y in {2/1.5,3/3.0,4/4.5}{\draw[spr] (.1,\y)--(.1,{\y+.6});\draw[spr] (1.5,\y)--(1.5,{\y+.6});\node[font=\small] at (2.2,{\y+.3}) {$k_\i/2$};}
+\end{tikzpicture}
+\caption{Modelo de cortante: cada planta se une a la inferior mediante dos muelles de rigidez $k_i/2$ (equivalentes a uno de rigidez $k_i$).}\label{fig:modelo}\end{figure}
+
+\subsection{Forma matricial}
+Con $\mathbf X=(x_1,\dots,x_4)^T$, \eqref{eq:mov} se escribe $\mathbf M\ddot{\mathbf X}+\mathbf K\mathbf X=\mathbf0$, con $\mathbf M=\mathrm{diag}(m_i)$ y
+\begin{equation}
+\mathbf K=\begin{pmatrix}k_1+k_2&-k_2&0&0\\-k_2&k_2+k_3&-k_3&0\\0&-k_3&k_3+k_4&-k_4\\0&0&-k_4&k_4\end{pmatrix}.
+\end{equation}
+Multiplicando por $\mathbf M^{-1}$ queda $\ddot{\mathbf X}+\Kr\mathbf X=\mathbf0$ con $\Kr=\mathbf M^{-1}\mathbf K$. Aquí $\mathbf M$ es un múltiplo de la identidad, así que $\Kr$ es \emph{simétrica} y real, lo que permite usar Jacobi.
+
+\subsection{Modos normales}
+Buscando soluciones armónicas $\mathbf X=\mathbf u\,e^{i\omega t}$ se obtiene el problema de autovalores $\Kr\mathbf u=\omega^2\mathbf u$. Al ser $\Kr$ simétrica y definida positiva, sus autovalores $\lambda_j=\omega_j^2$ son reales y positivos y sus autovectores $\mathbf u_j$ (modos normales) son ortogonales. La solución general es
+\begin{equation}
+\mathbf X(t)=\sum_{j=1}^{4}\left(a_j\cos\omega_jt+b_j\sin\omega_jt\right)\mathbf u_j,
+\end{equation}
+con $a_j=\mathbf u_j^T\mathbf X(0)$ y $b_j=\mathbf u_j^T\dot{\mathbf X}(0)/\omega_j$ para vectores unitarios.
+
+\subsection{Método de Jacobi}
+Para una matriz simétrica $\mathbf A$, una rotación plana $\mathbf R_{ij}(\theta)$ (identidad salvo $R_{ii}=R_{jj}=\cos\theta$, $R_{ij}=-R_{ji}=-\sin\theta$) transforma $\mathbf A\to\mathbf R^T\mathbf A\mathbf R$ modificando solo las filas y columnas $i,j$. El elemento $(i,j)$ se anula si
+\begin{equation}
+\tan2\theta=\frac{2a_{ij}}{a_{ii}-a_{jj}}\quad(\theta=\pi/4\text{ si }a_{ii}=a_{jj}).
+\end{equation}
+En cada paso se elige el mayor elemento fuera de la diagonal. Como las rotaciones conservan la norma de Frobenius, anular $a_{ij}$ reduce la suma de cuadrados de los elementos no diagonales en $2a_{ij}^2$, de modo que el método converge a una matriz diagonal $\mathbf D$. Acumulando $\mathbf V=\mathbf R_1\mathbf R_2\cdots\mathbf R_N$ resulta $\mathbf V^T\Kr\mathbf V=\mathbf D$: los autovalores están en la diagonal de $\mathbf D$ y los autovectores (ortonormales) en las columnas de $\mathbf V$.
+
+\section{Procedimiento}
+\subsection{Planteamiento a lápiz y papel}
+Con $m_i=m$ y $k_i=k$, y llamando $\omega_0^2=k/m=\SI{1,25}{s^{-2}}$:
+\begin{equation}
+\Kr=\omega_0^2\begin{pmatrix}2&-1&0&0\\-1&2&-1&0\\0&-1&2&-1\\0&0&-1&1\end{pmatrix}=\begin{pmatrix}2{,}5&-1{,}25&0&0\\-1{,}25&2{,}5&-1{,}25&0\\0&-1{,}25&2{,}5&-1{,}25\\0&0&-1{,}25&1{,}25\end{pmatrix}\;\si{s^{-2}}.
+\end{equation}
+Este caso tiene solución cerrada. Para las plantas interiores, $-\omega^2x_i=\omega_0^2(x_{i-1}-2x_i+x_{i+1})$. Con el ansatz $x_i=\sin(i\theta)$, que cumple $x_0=0$, se obtiene
+\begin{equation}
+\omega^2=2\omega_0^2(1-\cos\theta)=4\omega_0^2\sin^2(\theta/2).
+\end{equation}
+La condición del techo libre, $-\omega^2x_4=\omega_0^2(x_3-x_4)$, equivale a imponer $x_5=x_4$, es decir $\sin5\theta=\sin4\theta$, lo que da $9\theta=(2j-1)\cdot\pi$, y por tanto
+\begin{equation}
+\theta_j=\frac{(2j-1)\pi}{9},\qquad \omega_j=2\omega_0\sin\frac{(2j-1)\pi}{18},\qquad \mathbf u_j\propto\big(\sin\theta_j,\sin2\theta_j,\sin3\theta_j,\sin4\theta_j\big)^T,\quad j=1,\dots,4.
+\label{eq:analitica}
+\end{equation}
+Por ejemplo, $\omega_2=2\omega_0\sin(\pi/6)=\omega_0=\SI{1,118}{rad/s}$ exactamente. Esta solución sirve de comprobación independiente del programa.
+
+\subsection{Código en C++}
+Se partió de un programa que construía $\mathbf K$, calculaba $\Kr=\mathbf M^{-1}\mathbf K$ por factorización LU y diagonalizaba con el método QR. Se ha reorganizado en secciones (auxiliares, vectores, matrices, modelo físico, LU, diagonalización y programa principal) y se ha sustituido el método QR por el de Jacobi (\texttt{jacobi\_eig}), como pide el guion. El código completo está en el apéndice~\ref{ap:codigo}. El flujo se resume en la Figura~\ref{fig:flujo}.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=.5cm and .5cm,every node/.style={font=\small},
+ b/.style={draw,rounded corners,fill=blue!6,minimum height=.9cm,text width=3.3cm,align=center},a/.style={-{Stealth}}]
+\node[b](1){Datos: $\mathbf M=m\mathbf I$, $k_i$};
+\node[b,right=of 1](2){$\mathbf K$ (\texttt{KK}) y $\mathbf M^{-1}$ (LU)};
+\node[b,right=of 2](3){$\Kr=\mathbf M^{-1}\mathbf K$};
+\node[b,below=of 3](4){Jacobi: máx.\ $|b_{ij}|$, $\theta$, $\mathbf B\!\to\!\mathbf R^T\mathbf B\mathbf R$, $\mathbf V\!\to\!\mathbf V\mathbf R$};
+\node[b,left=of 4](5){Repetir hasta $\max|b_{ij}|<10^{-12}$};
+\node[b,left=of 5](6){Ordenar, $\omega=\sqrt\lambda$, $f$, $T$, comprobar};
+\draw[a](1)--(2);\draw[a](2)--(3);\draw[a](3)--(4);\draw[a](4)--(5);\draw[a](5)--(6);
+\end{tikzpicture}
+\caption{Diagrama de flujo del programa.}\label{fig:flujo}\end{figure}
+
+\paragraph{Correcciones respecto al código de partida.}
+(i) En \texttt{KK} la última fila quedaba con $K_{44}=0$ en lugar de $k_4$ (el techo solo tiene el muelle inferior), lo que daba un autovalor negativo, es decir, un sistema inestable y no físico; (ii) el programa imprimía $\mathbf K$ con la etiqueta ``Kr''; (iii) no compilaba al faltar la función \texttt{qr\_givens\_mat}; (iv) \texttt{max\_iter} era \texttt{2e3} (real) pasado a un entero, y las matrices intermedias no se liberaban. Con Jacobi, además, la tolerancia pasa a $10^{-12}$ y se comprueba la simetría de $\Kr$.
+
+\subsection{Verificación}
+Se calculó el residuo $\max|\Kr\mathbf U-\mathbf U\mathbf\Lambda|$ y la ortogonalidad $\max|\mathbf U^T\mathbf U-\mathbf I|$, y se compararon los resultados con \texttt{numpy.linalg.eigh} y con \eqref{eq:analitica}. Con un script en Python se generaron las figuras y se simuló la respuesta temporal para validar los modos integrando las ecuaciones de movimiento con un método de Runge--Kutta.
+
+\section{Resultados}
+\subsection{Matrices}
+\begin{equation*}
+\mathbf K=\begin{pmatrix}10000&-5000&0&0\\-5000&10000&-5000&0\\0&-5000&10000&-5000\\0&0&-5000&5000\end{pmatrix}\si{N/m},\qquad \Kr=\begin{pmatrix}2{,}5&-1{,}25&0&0\\-1{,}25&2{,}5&-1{,}25&0\\0&-1{,}25&2{,}5&-1{,}25\\0&0&-1{,}25&1{,}25\end{pmatrix}\si{s^{-2}}.
+\end{equation*}
+\subsection{Autovalores y frecuencias}
+Jacobi converge en 20 rotaciones (Figura~\ref{fig:conv}).
+\begin{table}[H]\centering
+\begin{tabular}{cccccc}\toprule
+Modo & $\lambda=\omega^2$ (s$^{-2}$) & $\omega$ (rad/s) & $f$ (Hz) & $T$ (s) & Energía inicial$^*$\\\midrule
+1 & 0,150768 & 0,38829 & 0,061798 & 16,182 & 89,3\,\%\\
+2 & 1,250000 & 1,11803 & 0,177941 & 5,620 & 8,3\,\%\\
+3 & 2,934120 & 1,71293 & 0,272621 & 3,668 & 2,0\,\%\\
+4 & 4,415111 & 2,10122 & 0,334419 & 2,990 & 0,4\,\%\\\bottomrule\end{tabular}
+\caption{Autovalores y frecuencias propias calculados con Jacobi. $^*$Reparto de energía para el desplazamiento inicial $\mathbf X(0)=(1,2,3,4)\,\si{cm}$ de la Sección~\ref{sec:resp}.}\label{tab:w}\end{table}
+Coinciden con \eqref{eq:analitica} y con \texttt{numpy} con diferencias máximas de $4\cdot10^{-16}$ y $2\cdot10^{-15}$ s$^{-2}$ respectivamente. El residuo del programa es $1{,}2\cdot10^{-14}$ y la desviación de la ortogonalidad, $4{,}4\cdot10^{-16}$.
+\begin{figure}[H]\centering
+\begin{minipage}{.48\linewidth}\centering\includegraphics[width=\linewidth]{fig/frecuencias.pdf}\caption{Frecuencias angulares de Jacobi frente a la fórmula analítica.}\end{minipage}\hfill
+\begin{minipage}{.48\linewidth}\centering\includegraphics[width=\linewidth]{fig/convergencia.pdf}\caption{Convergencia del método de Jacobi.}\label{fig:conv}\end{minipage}
+\end{figure}
+
+\subsection{Modos normales}
+\begin{table}[H]\centering
+\begin{tabular}{lrrrr}\toprule
+Planta & Modo 1 & Modo 2 & Modo 3 & Modo 4\\\midrule
+1 & 0,2280 & $-0{,}5774$ & 0,6565 & $-0{,}4285$\\
+2 & 0,4285 & $-0{,}5774$ & $-0{,}2280$ & 0,6565\\
+3 & 0,5774 & 0,0000 & $-0{,}5774$ & $-0{,}5774$\\
+4 & 0,6565 & 0,5774 & 0,4285 & 0,2280\\\bottomrule\end{tabular}
+\caption{Autovectores unitarios (columnas de $\mathbf U$); signo elegido con el techo positivo.}\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{fig/modos.pdf}
+\caption{Forma de los cuatro modos normales. El número de cambios de signo aumenta con la frecuencia (0, 1, 2 y 3 nodos).}\label{fig:modos}\end{figure}
+
+\subsection{Respuesta temporal}\label{sec:resp}
+Como aplicación, se parte del reposo con el desplazamiento $\mathbf X(0)=(1,2,3,4)\,\si{cm}$ (una deformación lineal parecida al primer modo). Los coeficientes modales son $a_j=\mathbf u_j^T\mathbf X(0)=(5{,}44;\,0{,}58;\,0{,}18;\,0{,}06)$~cm, y $\mathbf X(t)=\sum_ja_j\cos(\omega_jt)\,\mathbf u_j$. La superposición modal coincide con la integración numérica directa con diferencias menores de $2\cdot10^{-11}$~m.
+\begin{figure}[H]\centering\includegraphics[width=\linewidth]{fig/respuesta.pdf}
+\caption{Respuesta de las cuatro plantas. La curva punteada es la integración numérica de la planta superior.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=.5\linewidth]{fig/participacion.pdf}
+\caption{Fracción de la energía inicial asociada a cada modo.}\end{figure}
+
+\section{Discusión y conclusiones}
+\paragraph{Validez del cálculo.} El método de Jacobi reproduce la solución analítica \eqref{eq:analitica} y el resultado de \texttt{numpy} a precisión de máquina, y los autovectores son ortonormales. Esto valida tanto la implementación de Jacobi como la factorización LU usada para $\mathbf M^{-1}$.
+
+\paragraph{Interpretación física.} El modo fundamental ($T=\SI{16,2}{s}$) mueve todas las plantas en el mismo sentido con amplitud creciente hacia arriba; es el más peligroso, porque con una deformación lineal inicial concentra el 89\,\% de la energía. Los modos superiores tienen nodos (plantas casi inmóviles, como la 3 en el modo 2) y su aportación decrece rápidamente. Las frecuencias no son equidistantes: $\omega_j\propto\sin\!\big((2j-1)\pi/18\big)$.
+
+\paragraph{Magnitud de los parámetros.} Los periodos (3--16 s) son muchísimo mayores que los de un edificio real de cuatro plantas (unos 0,3--0,5 s), porque $k=\SI{5000}{N/m}$ es muy bajo para la masa de $\SI{4000}{kg}$; los parámetros del guion son ilustrativos. El cambio de escala es simple: $\omega\propto\sqrt{k/m}$.
+
+\paragraph{Limitaciones.} Se ha ignorado el amortiguamiento y se ha supuesto un comportamiento lineal y plantas rígidas. Jacobi calcula $O(n^3)$ por barrido y es adecuado aquí ($n=4$); para matrices grandes se prefieren métodos tridiagonales.
+
+\paragraph{Conclusiones.} (i) Las frecuencias propias son $0{,}388$, $1{,}118$, $1{,}713$ y $\SI{2,101}{rad/s}$. (ii) Jacobi converge en 20 rotaciones y coincide con la solución exacta. (iii) La corrección de $K_{44}=k_4$ es esencial: con $K_{44}=0$ el sistema sería físicamente inestable.
+
+\appendix
+\section{Código fuente}\label{ap:codigo}
+\lstinputlisting{codigo/P11.cpp}
+\paragraph{Salida del programa.}
+\lstinputlisting[basicstyle=\ttfamily\scriptsize,numbers=none,language={}]{codigo/salida.txt}
+\section{Script de Python}
+\texttt{codigo/analisis11.py} contiene la réplica del método de Jacobi, la solución analítica, la integración numérica y la generación de las figuras.
+\end{document}
