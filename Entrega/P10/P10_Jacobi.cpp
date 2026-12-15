@@ -1,12 +1,4 @@
-// ============================================================================
-// COMPUTACION II  |  PRACTICA 11: Diagonalizacion por Jacobi. Modos normales
-// Edificio de 4 plantas (4 masas y 4 muelles acoplados):  M X'' + K X = 0
-//   =>  X'' + Kr X = 0,   Kr = M^-1 K   (simetrica, se diagonaliza con Jacobi)
-// Autor: Cesar Acosta Martinez
-// Estructura:  1. Auxiliares   2. Vectores   3. Matrices   4. Modelo fisico
-//              5. Factorizacion LU (inversa)   6. Diagonalizacion (Jacobi)
-//              7. Programa principal
-// ============================================================================
+
 #include <iostream>
 #include <iomanip>
 #include <cmath>
@@ -14,7 +6,6 @@
 
 using namespace std;
 
-// ------------------------------- Prototipos ---------------------------------
 // 1. Auxiliares
 void print_error(const char* mensaje, const char* detalle = NULL);
 void print_warning(const char* mensaje, const char* detalle = NULL);

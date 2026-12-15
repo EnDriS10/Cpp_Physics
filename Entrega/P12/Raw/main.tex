@@ -19,20 +19,15 @@
 \renewcommand{\contentsname}{Índice}\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Tabla}\renewcommand{\abstractname}{Resumen}\renewcommand{\appendixname}{Apéndice}\emergencystretch=2em
 \newcommand{\dd}{\mathrm{d}}
 \begin{document}
-\begin{titlepage}
-\centering\vspace*{2cm}
-{\large Universidad Autónoma de Madrid\\Facultad de Ciencias \,--\, Grado en Física\par}
-\vspace{1cm}{\large Computación II\par}\vspace{2.5cm}
-{\Huge\bfseries Práctica 12\par\vspace{.3cm}\huge Integración numérica\par}
-\vspace{.6cm}{\large Cuantificación de la composición superficial a partir de espectros XPS\par}
-\vspace{3cm}
-{\Large César Acosta Martínez\par}\vspace{.5cm}{\large Diciembre de 2026\par}
-\vfill
+\begin{center}
+{\LARGE\bfseries Práctica 12. Integración numérica: composición superficial a partir de espectros XPS\par}
+\vspace{.5em}{\large César Acosta Martínez\par}\vspace{.2em}{\normalsize Diciembre de 2026\par}
+\end{center}
+\vspace{.5em}
 \begin{abstract}
 Se integran numéricamente, con las reglas compuestas del trapecio y de Simpson, los espectros de fotoemisión de rayos X (XPS) de los niveles Al\,2p, O\,1s y C\,1s de una muestra de aluminio. Las áreas, proporcionales a la intensidad de cada línea, permiten obtener la composición atómica relativa de la superficie mediante factores de sensibilidad tabulados. Se obtiene $C_\mathrm{Al}=\SI{32,1}{\percent}$, $C_\mathrm{O}=\SI{51,1}{\percent}$ y $C_\mathrm{C}=\SI{16,8}{\percent}$, con un cociente O/Al $=1{,}591\pm0{,}012$ compatible, con un exceso de oxígeno del 6\,\%, con alúmina (Al$_2$O$_3$) más una capa de contaminación carbonada. Ambas reglas coinciden en menos de un $0{,}5\,\%$, diferencia explicada por el ruido de los datos.
 \end{abstract}
-\end{titlepage}
-\tableofcontents\newpage
+\vspace{.5em}
 
 \section{Introducción teórica}
 \subsection{Espectroscopía de fotoemisión de rayos X}
@@ -93,7 +88,7 @@ El programa (apéndice~\ref{ap:codigo}) lee cada fichero, cuenta sus líneas, re
 \caption{Diagrama de flujo del programa (se repite para Al, O y C).}\label{fig:flujo}\end{figure}
 
 \subsection{Análisis adicional del ruido}
-Para valorar la fiabilidad de los resultados se estimó la desviación típica del ruido $\sigma$ de cada espectro a partir de la mediana de los valores absolutos de las segundas diferencias ($\sigma\approx \mathrm{med}|\Delta^2y|/(0{,}6745\sqrt6)$), robusta frente al pico. Como $I_T$ es combinación lineal de los datos, $\sigma_{I_T}=h\sigma\sqrt{n-1+\tfrac12}$ analíticamente, y las incertidumbres de $C_i$ y de O/Al se propagaron con 20\,000 réplicas Monte Carlo. Estas incertidumbres reflejan solo el ruido estadístico y son una cota inferior de la incertidumbre real.
+Para valorar la fiabilidad de los resultados se estimó la desviación típica del ruido $\sigma$ de cada espectro a partir de las segundas diferencias de los datos, que eliminan la forma suave del pico y dejan solo el ruido. Como $I_T$ es una combinación lineal de los datos, su incertidumbre es $\sigma_{I_T}=h\sigma\sqrt{n-\tfrac12}$, y de ella se obtuvieron las de las concentraciones y del cociente O/Al. Estas incertidumbres reflejan solo el ruido de los datos.
 
 \section{Resultados}
 \subsection{Intensidades (apartado a)}
@@ -121,7 +116,7 @@ O  & 0,711 & \num{123698} & $51{,}08\pm0{,}16\,\%$ & $51{,}08\,\%$\\
 C  & 0,296 & \num{40709} & $16{,}81\pm0{,}15\,\%$ & $16{,}74\,\%$\\\bottomrule\end{tabular}
 \caption{Concentraciones atómicas relativas (las incertidumbres son solo de ruido).}\label{tab:C}\end{table}
 \begin{figure}[H]\centering\includegraphics[width=\linewidth]{fig/concentraciones.pdf}
-\caption{Izquierda: concentraciones con ambas reglas. Derecha: distribución de O/Al por Monte Carlo frente al valor estequiométrico de Al$_2$O$_3$.}\label{fig:conc}\end{figure}
+\caption{Izquierda: concentraciones con ambas reglas. Derecha: posibles valores de O/Al debidos al ruido frente al valor estequiométrico de Al$_2$O$_3$.}\label{fig:conc}\end{figure}
 
 \section{Discusión y conclusiones}
 \paragraph{Composición.} El cociente O/Al es $1{,}591\pm0{,}012$ (Simpson; $1{,}587$ con el trapecio), próximo al $1{,}5$ de la alúmina Al$_2$O$_3$. La superficie es, por tanto, esencialmente óxido de aluminio. Excluyendo el carbono, las fracciones serían Al $38{,}6\,\%$ y O $61{,}4\,\%$, frente a $40\,\%$ y $60\,\%$ teóricos.
@@ -130,7 +125,6 @@ C  & 0,296 & \num{40709} & $16{,}81\pm0{,}15\,\%$ & $16{,}74\,\%$\\\bottomrule\e
 
 \paragraph{Exceso de oxígeno.} El valor medido $1{,}591$ excede a $1{,}5$ en un 6\,\%, unas ocho veces la incertidumbre por ruido (Fig.~\ref{fig:conc}), luego es significativo. Un fondo de continuo restado subiría el cociente (1,594 con fondo lineal; 1,62--1,72 con fondos constantes de 25--100\,u.a.), de modo que no lo explica. Una hipótesis plausible es que parte del oxígeno pertenezca a la capa de contaminación (grupos C--O, C=O, hidroxilos); estimamos un exceso de oxígeno de $\approx2{,}9$ puntos porcentuales de $C_\mathrm{O}$. Los factores de sensibilidad tabulados y la atenuación de los electrones en la capa superficial también contribuyen y no se han cuantificado.
 
-\paragraph{Limitaciones.} No se ha restado el fondo inelástico (Shirley), no se han corregido los factores por atenuación ni se ha calibrado el eje de energías. Las incertidumbres dadas son cotas inferiores.
 
 \paragraph{Conclusiones.}
 (i) Trapecio y Simpson dan áreas coincidentes en $<0{,}5\,\%$, con diferencias compatibles con el ruido. (ii) La composición es Al $32{,}1\,\%$, O $51{,}1\,\%$, C $16{,}8\,\%$. (iii) La superficie corresponde a Al$_2$O$_3$ con contaminación carbonada, con un ligero exceso de oxígeno.
@@ -145,6 +139,4 @@ C  & 0,296 & \num{40709} & $16{,}81\pm0{,}15\,\%$ & $16{,}74\,\%$\\\bottomrule\e
 (b)  concentraciones: 0.51082 , 0.321068 , 0.168113
 AlO_1.591  ->  aproximadamente Al2O3
 \end{verbatim}
-\section{Scripts de Python}
-\texttt{codigo/analisis.py} realiza el análisis de ruido y Monte Carlo; \texttt{codigo/figs.py} genera las figuras de este informe.
 \end{document}

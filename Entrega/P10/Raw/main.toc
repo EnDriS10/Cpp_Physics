@@ -1,0 +1,24 @@
+\contentsline {section}{\numberline {1}Introducción teórica}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}El modelo físico}{2}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Forma matricial}{2}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Modos normales}{2}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Método de Jacobi}{3}{subsection.1.4}%
+\contentsline {section}{\numberline {2}Procedimiento}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Planteamiento a lápiz y papel}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Código en C++}{3}{subsection.2.2}%
+\contentsline {paragraph}{Correcciones respecto al código de partida.}{4}{section*.4}%
+\contentsline {subsection}{\numberline {2.3}Verificación}{4}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Resultados}{4}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Matrices}{4}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Autovalores y frecuencias}{4}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Modos normales}{5}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Respuesta temporal}{5}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Discusión y conclusiones}{6}{section.4}%
+\contentsline {paragraph}{Validez del cálculo.}{6}{section*.11}%
+\contentsline {paragraph}{Interpretación física.}{6}{section*.12}%
+\contentsline {paragraph}{Magnitud de los parámetros.}{6}{section*.13}%
+\contentsline {paragraph}{Limitaciones.}{6}{section*.14}%
+\contentsline {paragraph}{Conclusiones.}{7}{section*.15}%
+\contentsline {section}{\numberline {A}Código fuente}{7}{appendix.A}%
+\contentsline {paragraph}{Salida del programa.}{13}{lstlisting.-2}%
+\contentsline {section}{\numberline {B}Script de Python}{14}{appendix.B}%
